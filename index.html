@@ -1,0 +1,290 @@
+
+```html
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>آزمایشگاه هوشمند مجموعه‌ها - نسخه طلایی خوارزمی</title>
+    <style>
+        :root { --p: #2563eb; --s: #10b981; --a: #f59e0b; --bg: #f1f5f9; --txt: #1e293b; --card: #ffffff; }
+        .dark-mode { --bg: #0f172a; --txt: #f1f5f9; --card: #1e293b; }
+        body { font-family: 'Tahoma', sans-serif; background: var(--bg); color: var(--txt); margin: 0; padding: 10px; transition: 0.3s; display: flex; flex-direction: column; align-items: center; }
+        .app-container { background: var(--card); width: 95%; max-width: 1000px; border-radius: 15px; box-shadow: 0 10px 
+
+30px rgba(0,0,0,0.2); overflow: hidden; border: 1px solid #ddd; }
+        .top-bar { background: #1e293b; padding: 15px; display: flex; justify-content: space-between; align-items: center; color: white; }
+        .tabs { display: flex; background: #334155; }
+        .tab-btn { flex: 1; padding: 15px; color: #cbd5e1; border: none; cursor: pointer; font-size: 14px; background: none; transition: 0.3s; }
+        .tab-btn.active { background: var(--p); color: white; font-weight: bold; }
+        .content { padding: 20px; display: none; }
+        .active { display: block; }
+        .control-panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px; background: 
+
+rgba(0,0,0,0.03); padding: 15px; border-radius: 10px; }
+        input, select { padding: 10px; border: 2px solid #cbd5e1; border-radius: 8px; background: var(--card); color: var(--txt); text-align: center; }
+        .op-btns { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 15px; justify-content: center; }
+        .btn { padding: 10px 20px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; transition: 0.2s; background: var(--p); color: white; }
+        .btn-s { background: var(--s); } .btn-a { background: var(--a); }
+        .btn:hover { transform: scale(1.05); opacity: 0.9; }
+        canvas { background: #fff; border: 3px solid #1e293b; border-radius: 12px; width: 100%; height: auto; }
+        .quiz-area { background: #fffbeb; 
+
+padding: 25px; border-radius: 12px; text-align: center; border: 2px solid #fef3c7; }
+        .subset-res { direction: ltr; background: #f8fafc; padding: 15px; border-radius: 8px; border: 1px solid #ddd; font-family: monospace; line-height: 1.8; word-wrap: break-word; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="top-bar">
+        <span style="font-weight:bold">آزمایشگاه هوشمند مجموعه‌ها - نسخه نهایی رتبه کشوری</span>
+        <button onclick="document.body.classList.toggle('dark-mode')" style="background:none; border:1px solid white; color:white; cursor:pointer; padding:5px 10px; border-
+
+radius:5px">تغییر تم (Day/Night)</button>
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="tab(event, 'venn')">نمودار ون هوشمند</button>
+        <button class="tab-btn" onclick="tab(event, 'subs')">زیرمجموعه‌ها</button>
+        <button class="tab-btn" onclick="tab(event, 'quiz')">آزمون تعاملی</button>
+    </div>
+
+    <!-- تب اول: نمودار ون -->
+    <div id="venn" class="content active">
+        <div class="control-panel">
+            <div>
+                <label>تعداد مجموعه‌ها:</label>
+                <select id="setCount" 
+
+onchange="toggleInputs()">
+                    <option value="2">۲ مجموعه (A, B)</option>
+                    <option value="3">۳ مجموعه (A, B, C)</option>
+                </select>
+            </div>
+            <input type="text" id="inU" placeholder="مرجع U (مثلا: 1,2,3,4,5,6,7,8,9)">
+            <input type="text" id="inA" placeholder="مجموعه A (مثلا: 1,2,3,4)">
+            <input type="text" id="inB" placeholder="مجموعه B (مثلا: 3,4,5,6)">
+            <input type="text" id="inC" placeholder="مجموعه C (مثلا: 5,6,7,8)" style="display:none">
+        </div>
+
+        <div class="op-btns">
+            <button class="btn" onclick="drawAll()">تحلیل ریاضی و پخش 
+
+اعضا</button>
+            <button class="btn btn-s" onclick="highlight('union')">نمایش اجتماع (∪)</button>
+            <button class="btn btn-s" onclick="highlight('inter')">نمایش اشتراک (∩)</button>
+            <button class="btn btn-a" onclick="highlight('diffAB')">تفاضل A - B</button>
+            <button class="btn btn-a" onclick="highlight('diffBA')">تفاضل B - A</button>
+        </div>
+        
+        <canvas id="canvas" width="850" height="520"></canvas>
+    </div>
+
+    <!-- تب دوم: زیرمجموعه‌ها -->
+    <div id="subs" class="content">
+
+        <h3>تولید هوشمند زیرمجموعه‌ها</h3>
+        <div class="control-panel">
+            <input type="text" id="subName" placeholder="نام دلخواه مجموعه (مثلا: S)">
+            <input type="text" id="subItems" placeholder="اعضا (مثلا: a,b,c)">
+            <button class="btn" onclick="genSubs()">محاسبه زیرمجموعه‌ها</button>
+        </div>
+        <div id="subOut" class="subset-res">خروجی زیرمجموعه‌ها در اینجا نمایش داده می‌شود...</div>
+    </div>
+
+    <!-- تب سوم: آزمون -->
+    <div id="quiz" class="content">
+        <div class="quiz-area">
+            <h2 id="qTitle">چالش یادگیری مجموعه‌ها</h2>
+            <p id="qText" style="font-size: 22px; 
+
+margin: 20px 0;"></p>
+            <input type="text" id="qIn" placeholder="پاسخ..." style="width: 250px; font-size: 20px; padding: 10px;">
+            <div style="margin-top: 25px;">
+                <button class="btn btn-s" style="width: 150px" onclick="checkQ()">بررسی پاسخ</button>
+                <button class="btn" style="width: 150px" onclick="newQ()">سوال بعدی</button>
+            </div>
+            <p id="qFeedback" style="margin-top: 20px; font-weight: bold; font-size: 20px; min-height: 30px;"></p>
+        </div>
+    </div>
+</div>
+
+<script>
+    const cvs = 
+
+document.getElementById('canvas');
+    const ctx = cvs.getContext('2d');
+    let setsData = {};
+
+    function tab(e, id) {
+        document.querySelectorAll('.content').forEach(c => c.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        e.currentTarget.classList.add('active');
+    }
+
+    function toggleInputs() {
+        document.getElementById('inC').style.display = 
+
+document.getElementById('setCount').value == "3" ? "inline-block" : "none";
+    }
+
+    function scatter(txt, x, y, w, h, isCircle = false, radius = 0) {
+        ctx.font = "bold 16px Arial";
+        ctx.fillStyle = document.body.classList.contains('dark-mode') ? "#fff" : "#1e293b";
+        let members = txt.split(',').filter(m => m.trim());
+        members.forEach((m) => {
+            let px, py;
+            if (isCircle) {
+                let angle = Math.random() * Math.PI * 2;
+                let r = Math.sqrt(Math.random()) * (radius * 0.75);
+                px = x + r * Math.cos(angle);
+                py = y + r * Math.sin(angle);
+
+            } else {
+                px = x + 15 + Math.random() * (w - 30);
+                py = y + 15 + Math.random() * (h - 30);
+            }
+            ctx.fillText(m.trim(), px, py);
+        });
+    }
+
+    function drawAll() {
+        let count = document.getElementById('setCount').value;
+        let u = document.getElementById('inU').value.split(',').map(s=>s.trim()).filter(s=>s);
+        let a = document.getElementById('inA').value.split(',').map(s=>s.trim()).filter(s=>s);
+        let b = 
+
+document.getElementById('inB').value.split(',').map(s=>s.trim()).filter(s=>s);
+        let c = count == "3" ? document.getElementById('inC').value.split(',').map(s=>s.trim()).filter(s=>s) : [];
+
+        setsData = {u, a, b, c, count};
+        ctx.clearRect(0, 0, cvs.width, cvs.height);
+        
+        // رسم مرجع U
+        ctx.strokeStyle = "#334155"; ctx.lineWidth = 5;
+        ctx.strokeRect(50, 50, 750, 420);
+        ctx.fillStyle = "#334155"; ctx.font = "bold 22px Tahoma";
+        ctx.fillText("مجموعه مرجع U", 70, 90);
+
+        const r = 135, y = 270;
+        const xA = count == "2" ? 340 : 300;
+        const xB = count == "2" ? 510 : 550;
+
+        const xC = 425, yC = 360;
+
+        // رسم دایره‌ها و نام‌گذاری واضح
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = "#2563eb"; ctx.beginPath(); ctx.arc(xA, y, r, 0, Math.PI*2); ctx.stroke();
+        ctx.fillStyle = "#2563eb"; ctx.fillText("A", xA-145, y-105);
+        
+        ctx.strokeStyle = "#10b981"; ctx.beginPath(); ctx.arc(xB, y, r, 0, Math.PI*2); ctx.stroke();
+        ctx.fillStyle = "#10b981"; ctx.fillText("B", xB+130, y-105);
+
+        if(count == "3") {
+            ctx.strokeStyle = "#f59e0b"; ctx.beginPath(); ctx.arc(xC, yC, r, 0, Math.PI*2); ctx.stroke();
+            ctx.fillStyle = "#f59e0b"; 
+
+ctx.fillText("C", xC, yC+165);
+        }
+
+        // محاسبات منطقی
+        let sA = new Set(a), sB = new Set(b), sC = new Set(c), sU = new Set(u);
+        let onlyA = a.filter(x => !sB.has(x) && (count=="2" || !sC.has(x)));
+        let onlyB = b.filter(x => !sA.has(x) && (count=="2" || !sC.has(x)));
+        let interAB = a.filter(x => sB.has(x) && (count=="2" || !sC.has(x)));
+        let outCircles = u.filter(x => !sA.has(x) && !sB.has(x) && (count=="2" || !sC.has(x)));
+
+        // پخش طبیعی اعضا
+        scatter(onlyA.join(','), xA, y, 0, 0, true, r);
+        scatter(onlyB.join(','), xB, y, 0, 0, true, r);
+        scatter(interAB.join(','), (xA+xB)/2, y, 0, 0, true, 45);
+        scatter(outCircles.join(','), 60, 100, 700, 
+
+350);
+
+        // نمایش تهی در حاشیه
+        ctx.fillStyle = "red"; ctx.font = "bold 16px Tahoma";
+        if(interAB.length === 0 && (a.length>0 && b.length>0)) ctx.fillText("A ∩ B = ∅", 650, 90);
+    }
+
+    function highlight(type) {
+        drawAll();
+        ctx.globalAlpha = 0.3; ctx.fillStyle = "#fbbf24";
+        const count = setsData.count;
+        const xA = count == "2" ? 340 : 300, xB = count == "2" ? 510 : 550, y = 270, r = 135;
+
+        if(type === 'union') {
+            ctx.beginPath(); ctx.arc(xA, y, r, 0, Math.PI*2); ctx.fill();
+
+            ctx.beginPath(); ctx.arc(xB, y, r, 0, Math.PI*2); ctx.fill();
+        } else if(type === 'inter') {
+            ctx.save(); ctx.beginPath(); ctx.arc(xA, y, r, 0, Math.PI*2); ctx.clip();
+            ctx.beginPath(); ctx.arc(xB, y, r, 0, Math.PI*2); ctx.fill(); ctx.restore();
+        } else if(type === 'diffAB') {
+            ctx.beginPath(); ctx.arc(xA, y, r, 0, Math.PI*2); ctx.fill();
+            ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'destination-out';
+            ctx.beginPath(); ctx.arc(xB, y, r, 0, Math.PI*2); ctx.fill();
+            ctx.globalCompositeOperation = 'source-over';
+        } else if(type === 'diffBA') {
+            ctx.beginPath(); ctx.arc(xB, y, r, 0, Math.PI*2); ctx.fill();
+            ctx.globalAlpha = 1; 
+
+ctx.globalCompositeOperation = 'destination-out';
+            ctx.beginPath(); ctx.arc(xA, y, r, 0, Math.PI*2); ctx.fill();
+            ctx.globalCompositeOperation = 'source-over';
+        }
+        ctx.globalAlpha = 1.0;
+    }
+
+    function genSubs() {
+        let name = document.getElementById('subName').value || "A";
+        let items = document.getElementById('subItems').value.split(',').map(s=>s.trim()).filter(s=>s);
+        const powerSet = (arr) => arr.reduce((subsets, value) => subsets.concat(subsets.map(set => [value, ...set])), [[]]);
+
+        let res = powerSet(items);
+        document.getElementById('subOut').innerHTML = `<b>تعداد زیرمجموعه‌های ${name}: ${res.length}</b><br><br>` + res.map(s => '{' + s.join(',') + '}').join(' , ');
+    }
+
+    let qAns = "";
+    function newQ() {
+        const qTypes = ['pwr', 'isMember', 'interSize'];
+        let type = qTypes[Math.floor(Math.random()*qTypes.length)];
+        let s = ["2","4","6","8","1"].sort(() => .5 - Math.random()).slice(0,3);
+        
+        if(type === 'pwr') {
+            document.getElementById('qText').innerTex
+
+t = `تعداد زیرمجموعه‌های مجموعه {${s}} چند است؟`;
+            qAns = Math.pow(2, s.length).toString();
+        } else if(type === 'isMember') {
+            let m = s[Math.floor(Math.random()*s.length)];
+            document.getElementById('qText').innerText = `آیا عدد ${m} عضو مجموعه {${s}} است؟ (بله/خیر)`;
+            qAns = "بله";
+        } else {
+            document.getElementById('qText').innerText = `تعداد اعضای اشتراک {1,2,3} و {2,3,4} چند است؟`;
+            qAns = "2";
+        }
+        document.getElementById('qFeedback').inn
+
+erText = ""; document.getElementById('qIn').value = "";
+    }
+
+    function checkQ() {
+        let val = document.getElementById('qIn').value.trim();
+        if(val == qAns) {
+            document.getElementById('qFeedback').innerText = "✅ آفرین! پاسخ کاملاً درست است.";
+            document.getElementById('qFeedback').style.color = "#059669";
+        } else {
+            document.getElementById('qFeedback').innerText = "❌ نادرست بود. دوباره تلاش کن!";
+            document.getElementById('qFeedback').sty
+
+le.color = "#dc2626";
+        }
+    }
+    
+    window.onload = newQ;
+</script>
+</body>
+</html>
+```
